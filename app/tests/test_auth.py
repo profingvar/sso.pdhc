@@ -227,6 +227,9 @@ class TestMe:
         assert data['is_su_admin'] is False
         assert 'professional_guid' in data
         assert data['professional_role'] == 'nurse'
+        # Operator 2026-12-02: a professional's NAME is on the blob, so the
+        # patient card can say who set a diagnosis (it showed the email).
+        assert data['display_name'] == 'Pro User'
         assert seed_data['org_guid'] in data['organization_ids']
         assert len(data['groups']) == 1
         assert data['groups'][0]['category'] == 'planning'

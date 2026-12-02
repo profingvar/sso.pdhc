@@ -171,6 +171,15 @@ def build_access_blob(user, session, session_id=None, token_payload=None):
             blob['professional_guid'] = professional.guid
             blob['professional_role'] = professional.professional_role
             blob['fhir_resource_type'] = Professional.FHIR_RESOURCE_TYPE
+        # Operator 2026-12-02: the patient card must say WHO set a diagnosis,
+        # by name. A professional's blob carried no name, so every consumer
+        # (icd11's recorder, the journal) fell back to the email. Identity,
+        # not access: emitted before the activation gate, never a legacy
+        # field. Null when SSO holds no name, as for a patient.
+        _name = ' '.join(x.strip() for x in (
+            (professional.first_name if professional else None) or '',
+            (professional.last_name if professional else None) or '') if x.strip())
+        blob['display_name'] = _name or None
         # #1054 (record.pdhc): HSA-id and legitimation. Identity, not access,
         # so emitted before the activation gate below and NOT in
         # LEGACY_BLOB_FIELDS: the kill-switch never removes them. Always all
