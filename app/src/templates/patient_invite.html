@@ -14,15 +14,17 @@
         <p>Inbjudan gäller <strong>{{ patient_name }}</strong>.</p>
         {% endif %}
         <p class="text-muted">Skapa ditt konto till patientappen. Kontot kopplas
-            till dig hos vårdenheten. Ange ditt personnummer: det måste stämma med
-            det vårdenheten har registrerat.</p>
+            till dig hos vårdenheten.</p>
         <form method="post" autocomplete="off">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
-                <label for="personnummer">Personnummer</label>
+                <label for="personnummer">Ditt personnummer</label>
                 <input type="text" id="personnummer" name="personnummer" required
-                       inputmode="numeric" maxlength="13" autocomplete="off">
-                <p class="hint">ÅÅÅÅMMDD-XXXX eller ÅÅMMDD-XXXX</p>
+                       inputmode="numeric" maxlength="12" autocomplete="off"
+                       placeholder="ÅÅÅÅMMDDNNNN">
+                <p class="hint">Skriv personnumret som <strong>12 siffror i följd,
+                    utan bindestreck</strong> (ÅÅÅÅMMDD och fyra siffror). Det måste
+                    stämma med det vårdenheten har registrerat.</p>
             </div>
             <div class="form-group">
                 <label for="email">E-post</label>
@@ -42,4 +44,16 @@
     {% endif %}
     </div>
 </div>
+<script>
+  // Lay-user safety net: keep only digits, so a typed dash or space is
+  // removed automatically. The text guidance stands if this does not run.
+  (function () {
+    var f = document.getElementById('personnummer');
+    if (!f) return;
+    f.addEventListener('input', function () {
+      var d = f.value.replace(/\D+/g, '');
+      if (d !== f.value) f.value = d;
+    });
+  })();
+</script>
 {% endblock %}
