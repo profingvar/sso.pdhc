@@ -119,6 +119,10 @@ def create_app(config_override=None):
     from src.routes.patient import patient_bp
     app.register_blueprint(patient_bp)
 
+    # EPS C3a (#890): relative account registration.
+    from src.routes.relative import relative_bp
+    app.register_blueprint(relative_bp)
+
     from src.routes.groups import groups_bp
     app.register_blueprint(groups_bp)
 
@@ -154,7 +158,7 @@ def create_app(config_override=None):
 
     # Exempt API blueprints from CSRF — they use Bearer tokens, not cookies
     from src.middleware.csrf import csrf
-    for bp in [auth_bp, patient_bp, groups_bp, admin_bp, public_bp, fhir_bp, internal_bp, partners_bp, read_grants_bp,
+    for bp in [auth_bp, patient_bp, relative_bp, groups_bp, admin_bp, public_bp, fhir_bp, internal_bp, partners_bp, read_grants_bp,
                patient_access_bp]:
         csrf.exempt(bp)
 

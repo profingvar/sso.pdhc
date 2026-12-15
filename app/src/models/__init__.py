@@ -36,8 +36,12 @@ from src.models.patient_invite_detail import PatientInviteDetail
 from src.models.second_factor_reenrolment import SecondFactorReenrolment
 # #1054: a professional's HSA-id and legitimation (record.pdhc).
 from src.models.professional_qualification import ProfessionalQualification
+# EPS C3a (#890): a private individual who acts for a patient via a grant the
+# patient creates in ips.pdhc (#889). Identity only here.
+from src.models.relative import Relative
 
 __all__ = [
+    'Relative',
     'ReadGrant',
     'WebAuthnCredential', 'TotpSecret', 'LoginLockout',
     'PatientLink', 'PatientLinkHistory', 'PatientInvite', 'PatientLinkCode',

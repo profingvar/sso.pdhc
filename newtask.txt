@@ -1,18 +1,26 @@
-Current focus (2026-11-22): #1040, patient app stage 1 — built locally, NOT deployed.
+CURRENT FOCUS (2026-12-15)
 
-Before it can run in production (operator, see app/docs/docs/deployment-guide.md
-"Patient app (#1040)"):
-  1. sso .env: SSO_CLIENT_ID_PATIENTAPP / SSO_CLIENT_SECRET_PATIENTAPP,
-     patientapp's origin in ALLOWED_ORIGINS, WEBAUTHN_RP_ID, WEBAUTHN_ORIGIN,
-     PATIENTAPP_URL. Same pair in patientapp.pdhc's .env.
-     Also EPS_BASE_URL and EPS_API_KEY: mint a key in eps for sso first (no
-     scope, no user). Without them every patient link is refused.
-  2. Rebuild the image (new dependencies), pg_dump, run scripts/init_db.py.
+EPS C3a (#890) — relative user_type — BUILT and tested (13 new tests green,
+no regressions). See progress.md "EPS C3a — #890 BUILT".
 
-Next to verify, in this order:
-  1. The passkey JavaScript in a real browser (iPhone, iPad, Mac). It has never
-     run; only the server side is tested.
-  2. init_db.py against Postgres (six new tables).
-  3. Rate limit / lockout on the password step of /login.
+NEXT, in order:
+1. OPERATOR applies app/scripts/migrations/890_add_relative_user_type.sql on the
+   running sso DB (ALTER TYPE ADD VALUE 'relative' outside a transaction +
+   CREATE TABLE relatives). Rule 12/19 — no ssh/scp from here. Until then a
+   relative account cannot be created on that DB.
+2. Esther sim Full wire (continues in ips.pdhc / the simulation):
+   - Create Mutter & Papi relative accounts (POST /api/relative/register, or SU).
+   - Elias (patient login) creates a PatientProxyGrant for each
+     (ips POST /api/v1/patient/proxy-grants, @require_patient, scope
+     read_as_patient).
+   - Verify Mutter/Papi read Elias's extract as proxy (eps
+     require_patient_or_proxy, X-Acting-For-Patient or sole-grant default).
 
-State and test results: progress.md, last section.
+DEFERRED (not blocking the sim):
+- Invite-token / room-code redemption flow (plan §2) binding account<->grant out
+  of band. Spans ips<->sso.
+- #904: POST /api/patient/register is unauthenticated (pre-existing, separate).
+
+OPEN DESIGN QUESTION (the sim's whole point): the 13-year gatekeeper. The code
+has NO age logic; väg C assumes the patient self-grants. Fine for Elias (14),
+unhandled for <13 (no vårdnadshavare auto-proxy path). Not in #890 scope.

@@ -1180,3 +1180,20 @@ Built against `~/T7_sidewinder/plans/patient_app_contract.md` s7.1 (s1, s6 still
 - Suite: before 710 (clean HEAD copy: 709 passed + `test_create_app`, which needs the repo `.env`); after **721 passed, 0 failed**. Record: `app/results/2026-11-25T12-00-00Z_results/`.
 - Revert controls (12, each reverting one change; `controls_1055.txt`), and every one fails tests. M1 blob 10; M2 pages patient-only 8; M3 HTML login step 4; M4 handshake claim 1; M5 JSON login 2; M6 code ends professional reset 1; M7 SU page professional reset 1; M8 reset text 2; M9 needs_step ignores enrolment 5; M10 page heading 1; M11 login template `is_patient` 1 (the patient-text test); M12 dashboard link 1.
 - Deploy (not done): code only. `WEBAUTHN_RP_ID`/`WEBAUTHN_ORIGIN` already serve the patient passkeys and are used unchanged. If they are unset, the page shows only TOTP. No init_db step.
+
+## EPS C3a — #890 BUILT (2026-12-15)
+
+Decision doc plans/eps_relative_identity.md is now IMPLEMENTED (it was answered 2026-11-02 but not coded). The companion ips.pdhc side (#889 PatientProxyGrant) was already built; this adds the SSO identity it depends on.
+
+**What shipped (code):**
+1. `relative` as a third `user_type` (models/user.py) + `Relative` profile model (FHIR RelatedPerson), mirroring patient/professional.
+2. `build_access_blob` relative branch — IDENTITY ONLY (§1): `{user_type:relative, user_guid, relative_guid, display_name, fhir_resource_type}`. Deliberate omissions (§3): no `organization_ids` (omitted, not []), `build_affiliations_for_blob` never called, `is_su_admin` False. This is exactly what eps `require_patient_or_proxy` keys on (`user_type==relative`).
+3. `POST /api/relative/register` — weak-baseline account (§2): email+password+display_name, no org, no personnummer, no default access.
+
+**Tests:** app/tests/test_eps_relative_identity_890.py — 13 pass (model incl cascade; blob identity-only + the three ABSENCE controls; /me over real login; register 201/400/400/409). Regression: test_auth + test_patient* (105) and admin/service/blob/partner (-k, 135) all green; blob and enum change broke nothing. Results: results/2026-12-15T10-08-27Z_results/.
+
+**Operator step (Rule 12/19) — NOT YET APPLIED:** app/scripts/migrations/890_add_relative_user_type.sql. On an EXISTING sso DB (prod + any local Postgres volume) run `ALTER TYPE user_type_enum ADD VALUE IF NOT EXISTS 'relative'` (must NOT be inside a transaction) + `CREATE TABLE IF NOT EXISTS relatives`. A FRESH DB gets both from create_all(). Until applied on the running DB, a relative account cannot be created there.
+
+**DEFERRED (not in #890 core):** the invite-token / room-code redemption flow of plan §2 that binds a relative ACCOUNT to a specific GRANT out of band (spans ips<->sso). Not needed to demonstrate the EPS anomaly end to end; the account+grant+proxy-read path works without it. #904 (unauthenticated patient register) remains separate.
+
+**Unblocks Full wire for the Esther sim:** create Mutter & Papi relative accounts -> Elias (patient login) grants each a PatientProxyGrant in eps -> they read Elias extract as proxy (read-only, revocable live).
