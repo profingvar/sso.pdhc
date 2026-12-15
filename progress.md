@@ -1197,3 +1197,16 @@ Decision doc plans/eps_relative_identity.md is now IMPLEMENTED (it was answered 
 **DEFERRED (not in #890 core):** the invite-token / room-code redemption flow of plan §2 that binds a relative ACCOUNT to a specific GRANT out of band (spans ips<->sso). Not needed to demonstrate the EPS anomaly end to end; the account+grant+proxy-read path works without it. #904 (unauthenticated patient register) remains separate.
 
 **Unblocks Full wire for the Esther sim:** create Mutter & Papi relative accounts -> Elias (patient login) grants each a PatientProxyGrant in eps -> they read Elias extract as proxy (read-only, revocable live).
+
+## EPS C3b cease (#1101) — sso side BUILT (2026-12-15)
+
+Completes the "delegation withdrawn when the patient app ceases" rule. ips side (system-revoke + archived belt) already committed on eps-c3b-1101-proxy-invite.
+
+- EVENT cascade: patient_link.su_unlink now calls eps system_revoke_proxy for the unlinked patient (best-effort; a cascade failure is logged and never breaks the unlink). Account-close of a patient should call the same (future: wire deactivate_user when a patient-close path exists).
+- ABANDONMENT sweep: services/proxy_inactivity.sweep + `flask revoke-inactive-proxies [--days 365] [--apply]`. Activity = users.last_login_at (set on login) or created_at. Dry run by default. Uses eps idempotent system-revoke.
+- users.last_login_at added (migration 1101_add_last_login_at.sql, operator).
+- eps_client.system_revoke_proxy (ApiKey, scope patients:proxy-admin).
+
+Tests: test_proxy_cease_1101.py 7 pass (eps_client 200/500/not-configured; unlink cascade + fail-soft; sweep inactive-only + dry-run). Regression: test_auth + relative + 890 (52) green. Patient suites running.
+
+OPERATOR: apply 1101_add_last_login_at.sql; the EPS_API_KEY sso uses must carry scope patients:proxy-admin; schedule `flask revoke-inactive-proxies --apply` (e.g. daily).

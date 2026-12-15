@@ -1,6 +1,7 @@
 """Auth service — login, password verification, access blob assembly."""
 import bcrypt
 import os
+from datetime import datetime, timezone
 
 from src.db import get_db
 from src.models.user import User
@@ -82,6 +83,10 @@ def authenticate_user(email, password, session):
                           'after_failures': login_lockout.MAX_FAILURES})
         return None
     login_lockout.record_success(session, user.guid)
+    # #1101: stamp last activity, so the proxy-invite inactivity sweep can tell
+    # an abandoned patient-app account from an active one. The caller commits
+    # (the login flow already does, to persist the lockout reset).
+    user.last_login_at = datetime.now(timezone.utc)
     return user
 
 

@@ -745,3 +745,13 @@ Survey: sso_app is the only service with a FILE audit log; the rest keep audit i
 - app/src/templates/relative_redeem.html (new) — login/register tabs + done state.
 - app/src/app.py — register relative_web_bp (NOT CSRF-exempt; HTML form).
 - app/tests/test_relative_redeem_1101.py (new) — 9 tests (page, register, login, wrong-pw, invalid/409/500 eps).
+
+## 2026-12-15 — EPS C3b cease (#1101) sso side: cascade + inactivity sweep
+- app/src/models/user.py — add last_login_at column.
+- app/src/services/auth_service.py — set last_login_at on successful auth; import datetime.
+- app/src/services/eps_client.py — system_revoke_proxy(config, patient_guid, reason): POST eps /patient-channel... no: /patient/proxy-grants/system-revoke (ApiKey, scope patients:proxy-admin); 200->summary, else UNAVAILABLE/NOT_CONFIGURED.
+- app/src/services/patient_link.py — su_unlink cascades eps system_revoke_proxy for the unlinked patient (best-effort; failure logged, never breaks unlink).
+- app/src/services/proxy_inactivity.py (new) — sweep: revoke delegations for linked patient accounts inactive > N days (activity = last_login_at or created_at). Dry run by default.
+- app/src/app.py — flask CLI `revoke-inactive-proxies [--days N] [--apply]`.
+- app/scripts/migrations/1101_add_last_login_at.sql (new) — operator migration.
+- app/tests/test_proxy_cease_1101.py (new) — 7 tests (eps_client, unlink cascade incl fail-soft, sweep incl dry-run).

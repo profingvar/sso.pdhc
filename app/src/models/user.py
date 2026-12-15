@@ -44,6 +44,10 @@ class User(Base):
     # Nullable so pre-existing tokens keep working until an SU actively bumps
     # the epoch (= "revoke all sessions for this user right now").
     token_revocation_epoch = Column(DateTime, nullable=True)
+    # #1101: last successful password authentication. Feeds the proxy-invite
+    # inactivity sweep ("when the patient app ceases to be used, the delegation
+    # is withdrawn"). Nullable: pre-existing rows have none until next login.
+    last_login_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
                         onupdate=lambda: datetime.now(timezone.utc))

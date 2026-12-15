@@ -317,3 +317,41 @@ def redeem_proxy_invite(config, relative_bearer, token):
     if resp.status_code == 404 and isinstance(data, dict) and 'error' in data:
         raise EpsRefusal(INVITE_INVALID)
     raise EpsRefusal(UNAVAILABLE, f'HTTP {resp.status_code}')
+
+
+# --- #1101 (EPS C3b): the "patient app ceased" cascade ----------------------
+#
+#     POST {EPS_BASE_URL}/api/v1/patient/proxy-grants/system-revoke
+#     Authorization: ApiKey <EPS_API_KEY>        (scope patients:proxy-admin)
+#     {"patient_guid", "reason"}
+#
+# Called when a patient's app access ends (patient-link removed, account
+# suspended/closed, or long inactivity): eps revokes ALL that patient's proxy
+# grants and pending invites, so a relative's delegation is withdrawn. eps
+# answers 200 with a count summary and is idempotent. The EPS_API_KEY must carry
+# the patients:proxy-admin scope (operator key provisioning).
+
+
+def system_revoke_proxy(config, ips_patient_guid, reason):
+    """Tell eps to revoke a patient's proxy grants + pending invites (#1101).
+    Return eps's summary dict. Raise EpsRefusal(NOT_CONFIGURED | UNAVAILABLE).
+    Idempotent on eps's side, so a retry is safe."""
+    base = (config.get('EPS_BASE_URL') or '').strip().rstrip('/')
+    key = (config.get('EPS_API_KEY') or '').strip()
+    if not base or not key:
+        raise EpsRefusal(NOT_CONFIGURED, 'EPS_BASE_URL / EPS_API_KEY')
+    try:
+        resp = _http_post(f'{base}/api/v1/patient/proxy-grants/system-revoke',
+                          {'Authorization': f'ApiKey {key}',
+                           'Accept': 'application/json'},
+                          {'patient_guid': str(ips_patient_guid),
+                           'reason': reason}, TIMEOUT_SECONDS)
+    except requests.RequestException as e:
+        raise EpsRefusal(UNAVAILABLE, type(e).__name__)
+    try:
+        data = resp.json()
+    except ValueError:
+        data = None
+    if resp.status_code == 200 and isinstance(data, dict):
+        return data
+    raise EpsRefusal(UNAVAILABLE, f'HTTP {resp.status_code}')

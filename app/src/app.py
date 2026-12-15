@@ -346,4 +346,22 @@ def create_app(config_override=None):
             'checked_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         })
 
+    # #1101: revoke next-of-kin delegations for abandoned patient-app accounts.
+    # Dry run by default; --apply actually revokes (via eps system-revoke).
+    # EPS_API_KEY must carry the patients:proxy-admin scope. Schedule with cron.
+    import click
+    from src.services import proxy_inactivity
+
+    @app.cli.command('revoke-inactive-proxies')
+    @click.option('--days', default=proxy_inactivity.DEFAULT_INACTIVITY_DAYS,
+                  show_default=True, help='Inactivity threshold in days.')
+    @click.option('--apply', 'do_apply', is_flag=True,
+                  help='Actually revoke (default: dry run, report only).')
+    def revoke_inactive_proxies(days, do_apply):
+        from src.db import get_db
+        res = proxy_inactivity.sweep(get_db(), app.config,
+                                     days=days, dry_run=not do_apply)
+        get_db().commit()
+        click.echo(res)
+
     return app
