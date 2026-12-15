@@ -1,11 +1,13 @@
 """Auth service — login, password verification, access blob assembly."""
 import bcrypt
 import os
+from datetime import datetime, timezone
 
 from src.db import get_db
 from src.models.user import User
 from src.models.patient import Patient
 from src.models.professional import Professional
+from src.models.relative import Relative
 from src.models.membership import Membership
 from src.models.organisation import Organisation
 from src.models.user_organisation import UserOrganisation
@@ -81,6 +83,10 @@ def authenticate_user(email, password, session):
                           'after_failures': login_lockout.MAX_FAILURES})
         return None
     login_lockout.record_success(session, user.guid)
+    # #1101: stamp last activity, so the proxy-invite inactivity sweep can tell
+    # an abandoned patient-app account from an active one. The caller commits
+    # (the login flow already does, to persist the lockout reset).
+    user.last_login_at = datetime.now(timezone.utc)
     return user
 
 
@@ -313,5 +319,30 @@ def build_access_blob(user, session, session_id=None, token_payload=None):
         # orthogonal). effective_phases stays the raw grant for dual-emit.
         blob['session_phases'] = resolve_session_phases(
             effective_phases, active_role)
+
+    elif user.user_type == 'relative':
+        # EPS C3a (#890): a private individual acting for a patient. The blob
+        # carries IDENTITY ONLY — plans/eps_relative_identity.md §1. Three
+        # rules are load-bearing and each is a deliberate omission, not a gap:
+        #
+        #  - organization_ids is OMITTED (not []), exactly as the patient
+        #    branch omits it, so Rule 24 scoping reads "see nothing" by
+        #    default. A relative belongs to no organisation (§3).
+        #  - build_affiliations_for_blob is NEVER called here. A relative with
+        #    an affiliation would be a professional wearing the wrong
+        #    user_type — institutional authority obtained through a personal
+        #    grant (§3, "the dangerous corollary").
+        #  - is_su_admin stays False (from the base blob above).
+        #
+        # Authority is not here at all: a PatientProxyGrant the PATIENT creates
+        # in ips.pdhc (#889) is resolved by ips from its own table on every
+        # request (never baked into the token), which is what makes a revoked
+        # grant take effect on the next request (§4). sso does not know which
+        # patients a relative may act for, so the blob names only the actor.
+        relative = session.query(Relative).filter_by(user_id=user.id).first()
+        if relative:
+            blob['relative_guid'] = relative.guid
+            blob['display_name'] = relative.display_name
+            blob['fhir_resource_type'] = Relative.FHIR_RESOURCE_TYPE
 
     return _finalize_blob(blob)

@@ -119,6 +119,10 @@ def create_app(config_override=None):
     from src.routes.patient import patient_bp
     app.register_blueprint(patient_bp)
 
+    # EPS C3a (#890): relative account registration.
+    from src.routes.relative import relative_bp
+    app.register_blueprint(relative_bp)
+
     from src.routes.groups import groups_bp
     app.register_blueprint(groups_bp)
 
@@ -130,6 +134,11 @@ def create_app(config_override=None):
 
     from src.routes.frontend import frontend_bp
     app.register_blueprint(frontend_bp)
+
+    # EPS C3b (#1101): the relative redemption landing page (QR/OCR target).
+    # HTML + form, so deliberately NOT CSRF-exempt (uses csrf_token()).
+    from src.routes.relative_web import relative_web_bp
+    app.register_blueprint(relative_web_bp)
 
     from src.fhir.capability_statement import fhir_bp
     app.register_blueprint(fhir_bp)
@@ -154,7 +163,7 @@ def create_app(config_override=None):
 
     # Exempt API blueprints from CSRF — they use Bearer tokens, not cookies
     from src.middleware.csrf import csrf
-    for bp in [auth_bp, patient_bp, groups_bp, admin_bp, public_bp, fhir_bp, internal_bp, partners_bp, read_grants_bp,
+    for bp in [auth_bp, patient_bp, relative_bp, groups_bp, admin_bp, public_bp, fhir_bp, internal_bp, partners_bp, read_grants_bp,
                patient_access_bp]:
         csrf.exempt(bp)
 
@@ -336,5 +345,23 @@ def create_app(config_override=None):
             'interval_seconds': interval,
             'checked_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         })
+
+    # #1101: revoke next-of-kin delegations for abandoned patient-app accounts.
+    # Dry run by default; --apply actually revokes (via eps system-revoke).
+    # EPS_API_KEY must carry the patients:proxy-admin scope. Schedule with cron.
+    import click
+    from src.services import proxy_inactivity
+
+    @app.cli.command('revoke-inactive-proxies')
+    @click.option('--days', default=proxy_inactivity.DEFAULT_INACTIVITY_DAYS,
+                  show_default=True, help='Inactivity threshold in days.')
+    @click.option('--apply', 'do_apply', is_flag=True,
+                  help='Actually revoke (default: dry run, report only).')
+    def revoke_inactive_proxies(days, do_apply):
+        from src.db import get_db
+        res = proxy_inactivity.sweep(get_db(), app.config,
+                                     days=days, dry_run=not do_apply)
+        get_db().commit()
+        click.echo(res)
 
     return app

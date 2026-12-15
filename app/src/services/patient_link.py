@@ -527,3 +527,21 @@ def su_unlink(session, actor, *, user_guid, reason, ip=None):
     audit('patient_unlink', user_guid=actor.guid,
           detail={'account_user_guid': user_guid, 'from': previous,
                   'reason': reason[:500]}, ip=ip)
+
+    # #1101: the patient's app no longer governs this record, so withdraw any
+    # next-of-kin delegation the patient had made on it (operator rule: "när
+    # patientappen upphör att användas dras delegationen in"). Best-effort — the
+    # unlink has already happened; a cascade failure is logged, and eps's
+    # inactivity sweep and archived-patient belt are the backstops.
+    try:
+        from flask import current_app
+        from src.services import eps_client
+        eps_client.system_revoke_proxy(current_app.config, previous,
+                                       reason='patient_unlinked')
+    except Exception as e:  # noqa: BLE001 — a cascade must never fail the unlink
+        try:
+            from flask import current_app
+            current_app.logger.warning(
+                'proxy cascade on unlink failed for %s: %s', previous, e)
+        except Exception:
+            pass

@@ -728,3 +728,30 @@ Survey: sso_app is the only service with a FILE audit log; the rest keep audit i
 /Users/martiningvar/T7_sidewinder/sso.pdhc/app/docs/docs/user-guide.md  (#1055)
 /Users/martiningvar/T7_sidewinder/sso.pdhc/progress.md  (#1055)
 /Users/martiningvar/T7_sidewinder/sso.pdhc/changed_files.md  (#1055)
+
+## 2026-12-15 — EPS C3a (#890): relative user_type + identity
+- app/src/models/relative.py (new) — Relative profile model (FHIR RelatedPerson), mirrors patient/professional.
+- app/src/models/user.py — user_type_enum gains 'relative'; User.relative relationship (cascade delete).
+- app/src/models/__init__.py — import/register Relative.
+- app/src/services/auth_service.py — build_access_blob 'relative' branch (identity ONLY: relative_guid/display_name/fhir_resource_type; OMITS organization_ids; NEVER calls build_affiliations_for_blob; is_su_admin stays False). Imports Relative.
+- app/src/routes/relative.py (new) — POST /api/relative/register (email+password+display_name), weak-baseline account per plan §2.
+- app/src/app.py — register relative_bp; add to CSRF-exempt API list.
+- app/scripts/migrations/890_add_relative_user_type.sql (new) — operator migration: ALTER TYPE ADD VALUE (non-transactional) + CREATE TABLE relatives IF NOT EXISTS.
+- app/tests/test_eps_relative_identity_890.py (new) — 13 tests (model, blob §1/§3, register §2).
+
+## 2026-12-15 — EPS C3b (#1101) sso part: relative redemption page
+- app/src/services/eps_client.py — redeem_proxy_invite(config, bearer, token): POST eps /api/v1/patient/proxy-grants/redeem as the relative; 201 grant, 404 INVITE_INVALID (eps own body), 409 REDEEM_CONFLICT, else UNAVAILABLE.
+- app/src/routes/relative_web.py (new) — GET/POST /relative/redeem/<token>: login or register a relative, issue bearer, redeem in eps. Names no patient (privacy).
+- app/src/templates/relative_redeem.html (new) — login/register tabs + done state.
+- app/src/app.py — register relative_web_bp (NOT CSRF-exempt; HTML form).
+- app/tests/test_relative_redeem_1101.py (new) — 9 tests (page, register, login, wrong-pw, invalid/409/500 eps).
+
+## 2026-12-15 — EPS C3b cease (#1101) sso side: cascade + inactivity sweep
+- app/src/models/user.py — add last_login_at column.
+- app/src/services/auth_service.py — set last_login_at on successful auth; import datetime.
+- app/src/services/eps_client.py — system_revoke_proxy(config, patient_guid, reason): POST eps /patient-channel... no: /patient/proxy-grants/system-revoke (ApiKey, scope patients:proxy-admin); 200->summary, else UNAVAILABLE/NOT_CONFIGURED.
+- app/src/services/patient_link.py — su_unlink cascades eps system_revoke_proxy for the unlinked patient (best-effort; failure logged, never breaks unlink).
+- app/src/services/proxy_inactivity.py (new) — sweep: revoke delegations for linked patient accounts inactive > N days (activity = last_login_at or created_at). Dry run by default.
+- app/src/app.py — flask CLI `revoke-inactive-proxies [--days N] [--apply]`.
+- app/scripts/migrations/1101_add_last_login_at.sql (new) — operator migration.
+- app/tests/test_proxy_cease_1101.py (new) — 7 tests (eps_client, unlink cascade incl fail-soft, sweep incl dry-run).

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Hjälp en patient — sso.pdhc{% endblock %}
+{% block content %}
+<div style="max-width: 440px; margin: 2.5rem auto;">
+  <div class="card">
+  {% if done %}
+    <h2>Klart</h2>
+    {% if already %}
+      <p>Du har redan behörighet att hjälpa den här patienten. Inget nytt
+         behövde göras.</p>
+    {% else %}
+      <p>Tack — du är nu kopplad som närstående och kan hjälpa patienten.
+         Behörigheten gäller tills patienten eller du drar in den, och den
+         loggas för patientens säkerhet.</p>
+    {% endif %}
+    <p class="text-muted" style="font-size:0.85rem;">Du kan stänga den här
+       sidan.</p>
+  {% else %}
+    <h2>Du har bjudits in att hjälpa en patient</h2>
+    <p class="text-muted" style="font-size:0.9rem;">
+      En patient har bett dig assistera i sin vård. Logga in med ditt
+      närstående­konto, eller skapa ett, för att acceptera. Du får läsa
+      patientens uppgifter som ombud — aldrig ändra dem — och både du och
+      patienten kan dra in behörigheten när som helst.</p>
+
+    <div style="display:flex; gap:0.5rem; margin:0.5rem 0 1rem;">
+      <button type="button" class="btn btn-secondary" style="flex:1"
+              onclick="rmode('login')" id="tab-login">Logga in</button>
+      <button type="button" class="btn btn-secondary" style="flex:1"
+              onclick="rmode('register')" id="tab-register">Skapa konto</button>
+    </div>
+
+    <form method="post" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="mode" id="mode" value="{{ mode or 'login' }}">
+
+      <div class="form-group" id="row-name" style="display:none;">
+        <label for="display_name">Ditt namn</label>
+        <input type="text" id="display_name" name="display_name" maxlength="255"
+               autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="email">E-post</label>
+        <input type="email" id="email" name="email" required autofocus
+               value="{{ email or '' }}" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="password">Lösenord</label>
+        <input type="password" id="password" name="password" required
+               autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;"
+              id="submit-btn">Logga in och acceptera</button>
+    </form>
+  {% endif %}
+  </div>
+</div>
+
+{% if not done %}
+<script>
+  function rmode(m) {
+    document.getElementById('mode').value = m;
+    var reg = (m === 'register');
+    document.getElementById('row-name').style.display = reg ? '' : 'none';
+    document.getElementById('password').setAttribute(
+      'autocomplete', reg ? 'new-password' : 'current-password');
+    document.getElementById('submit-btn').textContent =
+      reg ? 'Skapa konto och acceptera' : 'Logga in och acceptera';
+    document.getElementById('tab-login').classList.toggle('btn-primary', !reg);
+    document.getElementById('tab-register').classList.toggle('btn-primary', reg);
+  }
+  rmode(document.getElementById('mode').value || 'login');
+</script>
+{% endif %}
+{% endblock %}
