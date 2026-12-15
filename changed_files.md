@@ -738,3 +738,10 @@ Survey: sso_app is the only service with a FILE audit log; the rest keep audit i
 - app/src/app.py — register relative_bp; add to CSRF-exempt API list.
 - app/scripts/migrations/890_add_relative_user_type.sql (new) — operator migration: ALTER TYPE ADD VALUE (non-transactional) + CREATE TABLE relatives IF NOT EXISTS.
 - app/tests/test_eps_relative_identity_890.py (new) — 13 tests (model, blob §1/§3, register §2).
+
+## 2026-12-15 — EPS C3b (#1101) sso part: relative redemption page
+- app/src/services/eps_client.py — redeem_proxy_invite(config, bearer, token): POST eps /api/v1/patient/proxy-grants/redeem as the relative; 201 grant, 404 INVITE_INVALID (eps own body), 409 REDEEM_CONFLICT, else UNAVAILABLE.
+- app/src/routes/relative_web.py (new) — GET/POST /relative/redeem/<token>: login or register a relative, issue bearer, redeem in eps. Names no patient (privacy).
+- app/src/templates/relative_redeem.html (new) — login/register tabs + done state.
+- app/src/app.py — register relative_web_bp (NOT CSRF-exempt; HTML form).
+- app/tests/test_relative_redeem_1101.py (new) — 9 tests (page, register, login, wrong-pw, invalid/409/500 eps).

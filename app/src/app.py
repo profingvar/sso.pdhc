@@ -135,6 +135,11 @@ def create_app(config_override=None):
     from src.routes.frontend import frontend_bp
     app.register_blueprint(frontend_bp)
 
+    # EPS C3b (#1101): the relative redemption landing page (QR/OCR target).
+    # HTML + form, so deliberately NOT CSRF-exempt (uses csrf_token()).
+    from src.routes.relative_web import relative_web_bp
+    app.register_blueprint(relative_web_bp)
+
     from src.fhir.capability_statement import fhir_bp
     app.register_blueprint(fhir_bp)
 
