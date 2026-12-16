@@ -1210,3 +1210,47 @@ Completes the "delegation withdrawn when the patient app ceases" rule. ips side 
 Tests: test_proxy_cease_1101.py 7 pass (eps_client 200/500/not-configured; unlink cascade + fail-soft; sweep inactive-only + dry-run). Regression: test_auth + relative + 890 (52) green. Patient suites running.
 
 OPERATOR: apply 1101_add_last_login_at.sql; the EPS_API_KEY sso uses must carry scope patients:proxy-admin; schedule `flask revoke-inactive-proxies --apply` (e.g. daily).
+
+---
+
+#1101 follow-up (2026-12-16) — blob patient_guid must be the linked ips guid.
+Found with the first real patient-app patient (Elias): "Anhöriga" → "något gick
+fel"; eps logged GET /api/v1/patient/proxy-grants → 404 "Patient record not found
+in IPS". Root cause: build_access_blob set blob['patient_guid'] = sso
+patients.guid (random uuid4), but eps require_patient resolves it directly
+against ips PatientIndex.guid. The two differ when care creates the ips patient
+first (the normal invite path): Elias sso 49a3fc17 vs ips 153a7dbe. sso held the
+right value all along on patient_links.ips_patient_guid. Fix: when a link exists,
+blob['patient_guid'] = link.ips_patient_guid; unlinked still falls back.
+Affected ALL eps calls from the patient app (Anhöriga, #1072 forms, extract),
+hidden because #1072 was never tested end-to-end with a real patient.
+
+Tests: test_patient_guid_from_link_1101.py 2 pass (proven to FAIL without the
+fix). test_models EXPECTED_TABLES +'relatives' (#890 drift). Full suite 753 pass.
+Deployed to sso prod 2026-12-16: overlay image FROM sso-app:pre1101guid + COPY
+the one file (no pip, no dep drift); release dir updated so a future --build
+keeps the fix; rollback image sso-app:pre1101guid + file backup. Verified:
+/api/health 200, Elias live blob patient_guid == 153a7dbe (== link.ips), siblings
+(eps/dashboard/patientapp) 200.
+
+---
+
+#1103 (2026-12-16) — capture the relative's own personnummer at registration.
+Mutter created a relative account via redeem with NO personnummer; relatives
+table lacked the column. Needed so BankID can bind later (verifies against the
+person's own pnr). Added: Relative.personnummer VARCHAR(13) NULL + migration
+1103; relative_web.normalise_personnummer (SHAPE + valid DATE only — not the
+Luhn check digit, which ips owns and which synthetic data fails by design, #990;
+accepts synthetic AND real, refuses malformed); register now requires it and
+stores YYYYMMDD-NNNN; relative_redeem.html gained a register-only pnr field with
+the 12-digit no-bindestreck lay UX (as the patient invite). BankID integration
+hangs off this anchor, not in scope.
+
+Tests: 4 new in test_relative_redeem_1101.py (requires pnr, strips dash, stores
+normalised, rejects malformed) — all proven to FAIL without the fix; 2 existing
+updated (field now present/required). Full suite 755 pass. Deployed to sso prod
+2026-12-16: migration applied (ALTER TABLE relatives ADD COLUMN), overlay image
+FROM sso-app:pre1103 + COPY the 3 files (no pip), release dir updated, rollback
+image sso-app:pre1103 + file backups. Mutter backfilled: personnummer
+19901111-2428 (valid synthetic, +5 rule). Verified: health 200, guid fix intact,
+siblings (eps/dashboard/patientapp) 200.

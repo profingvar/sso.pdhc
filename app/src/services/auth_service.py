@@ -160,8 +160,21 @@ def build_access_blob(user, session, session_id=None, token_payload=None):
         # consumer never has to tell "absent" from "false":
         #   patient_link   null until care has linked the account to a patient
         #   second_factor  enrolled = the account; verified = this token
-        from src.services.patient_link import link_for_blob
+        from src.services.patient_link import current_link, link_for_blob
         from src.services.second_factor import second_factor_for_blob
+        # #1101: the CLINICAL patient identity is the LINKED eps/ips patient,
+        # not the sso-internal patients.guid. Every clinical consumer (eps
+        # require_patient, patientapp, record) resolves blob['patient_guid']
+        # directly against ips PatientIndex.guid, so once care has linked the
+        # account the blob MUST advertise link.ips_patient_guid. The two guids
+        # differ whenever the ips patient was created by care before the sso
+        # patients row (the normal invite path), and without this every eps
+        # call from the patient app 404s "Patient record not found in IPS".
+        # The sso patients.guid never matched ips; it is kept only for the
+        # sso-side registry fields set above.
+        link = current_link(session, user.guid)
+        if link is not None and link.ips_patient_guid:
+            blob['patient_guid'] = link.ips_patient_guid
         blob['patient_link'] = link_for_blob(session, user)
         # #1049: the name a self-registered patient gave (patientapp's /me).
         # Null when SSO has none (invited and older accounts).

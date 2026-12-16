@@ -755,3 +755,11 @@ Survey: sso_app is the only service with a FILE audit log; the rest keep audit i
 - app/src/app.py — flask CLI `revoke-inactive-proxies [--days N] [--apply]`.
 - app/scripts/migrations/1101_add_last_login_at.sql (new) — operator migration.
 - app/tests/test_proxy_cease_1101.py (new) — 7 tests (eps_client, unlink cascade incl fail-soft, sweep incl dry-run).
+- app/src/services/auth_service.py — #1101 fix: build_access_blob sets patient_guid = patient_link.ips_patient_guid when linked (was the sso-internal patients.guid → every patient-app↔eps call 404'd).
+- app/tests/test_patient_guid_from_link_1101.py (new) — 2 tests, proven to fail without the fix.
+- app/tests/test_models.py — add #890 'relatives' table to EXPECTED_TABLES (pre-existing count drift).
+- app/src/models/relative.py — #1103: personnummer VARCHAR(13) column (the relative's own pnr, BankID anchor; nullable).
+- app/scripts/migrations/1103_add_relative_personnummer.sql (new) — operator migration (additive, nullable).
+- app/src/routes/relative_web.py — #1103: normalise_personnummer (shape+date, strips dash); register requires + stores it.
+- app/src/templates/relative_redeem.html — #1103: personnummer field (register-only, 12-digit lay UX, strip non-digits).
+- app/tests/test_relative_redeem_1101.py — #1103: 4 new pnr tests; updated 2 existing (field now present/required).
