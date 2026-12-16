@@ -51,6 +51,8 @@ class TestAllTablesCreated:
         'second_factor_reenrolments',
         # #1054: HSA-id and legitimation
         'professional_qualifications',
+        # #890: relative (anhörig) identity — FHIR RelatedPerson
+        'relatives',
     ]
 
     def test_all_tables_exist(self, db_session):

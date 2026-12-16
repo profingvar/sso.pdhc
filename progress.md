@@ -1210,3 +1210,25 @@ Completes the "delegation withdrawn when the patient app ceases" rule. ips side 
 Tests: test_proxy_cease_1101.py 7 pass (eps_client 200/500/not-configured; unlink cascade + fail-soft; sweep inactive-only + dry-run). Regression: test_auth + relative + 890 (52) green. Patient suites running.
 
 OPERATOR: apply 1101_add_last_login_at.sql; the EPS_API_KEY sso uses must carry scope patients:proxy-admin; schedule `flask revoke-inactive-proxies --apply` (e.g. daily).
+
+---
+
+#1101 follow-up (2026-12-16) — blob patient_guid must be the linked ips guid.
+Found with the first real patient-app patient (Elias): "Anhöriga" → "något gick
+fel"; eps logged GET /api/v1/patient/proxy-grants → 404 "Patient record not found
+in IPS". Root cause: build_access_blob set blob['patient_guid'] = sso
+patients.guid (random uuid4), but eps require_patient resolves it directly
+against ips PatientIndex.guid. The two differ when care creates the ips patient
+first (the normal invite path): Elias sso 49a3fc17 vs ips 153a7dbe. sso held the
+right value all along on patient_links.ips_patient_guid. Fix: when a link exists,
+blob['patient_guid'] = link.ips_patient_guid; unlinked still falls back.
+Affected ALL eps calls from the patient app (Anhöriga, #1072 forms, extract),
+hidden because #1072 was never tested end-to-end with a real patient.
+
+Tests: test_patient_guid_from_link_1101.py 2 pass (proven to FAIL without the
+fix). test_models EXPECTED_TABLES +'relatives' (#890 drift). Full suite 753 pass.
+Deployed to sso prod 2026-12-16: overlay image FROM sso-app:pre1101guid + COPY
+the one file (no pip, no dep drift); release dir updated so a future --build
+keeps the fix; rollback image sso-app:pre1101guid + file backup. Verified:
+/api/health 200, Elias live blob patient_guid == 153a7dbe (== link.ips), siblings
+(eps/dashboard/patientapp) 200.
