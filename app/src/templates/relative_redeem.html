@@ -39,6 +39,14 @@
         <input type="text" id="display_name" name="display_name" maxlength="255"
                autocomplete="name">
       </div>
+      <div class="form-group" id="row-personnummer" style="display:none;">
+        <label for="personnummer">Ditt personnummer</label>
+        <input type="text" id="personnummer" name="personnummer" inputmode="numeric"
+               maxlength="12" autocomplete="off" placeholder="ÅÅÅÅMMDDNNNN">
+        <p class="hint">Skriv personnumret som <strong>12 siffror i följd, utan
+           bindestreck</strong> (ÅÅÅÅMMDD och fyra siffror). Det kopplas senare
+           till BankID.</p>
+      </div>
       <div class="form-group">
         <label for="email">E-post</label>
         <input type="email" id="email" name="email" required autofocus
@@ -62,6 +70,9 @@
     document.getElementById('mode').value = m;
     var reg = (m === 'register');
     document.getElementById('row-name').style.display = reg ? '' : 'none';
+    document.getElementById('row-personnummer').style.display = reg ? '' : 'none';
+    var pnr = document.getElementById('personnummer');
+    if (reg) { pnr.setAttribute('required', ''); } else { pnr.removeAttribute('required'); }
     document.getElementById('password').setAttribute(
       'autocomplete', reg ? 'new-password' : 'current-password');
     document.getElementById('submit-btn').textContent =
@@ -70,6 +81,16 @@
     document.getElementById('tab-register').classList.toggle('btn-primary', reg);
   }
   rmode(document.getElementById('mode').value || 'login');
+  // #1103 lay-user safety net: keep only digits in the personnummer field, so a
+  // typed dash or space is removed automatically.
+  (function () {
+    var pf = document.getElementById('personnummer');
+    if (!pf) return;
+    pf.addEventListener('input', function () {
+      var d = pf.value.replace(/\D+/g, '');
+      if (d !== pf.value) pf.value = d;
+    });
+  })();
 </script>
 {% endif %}
 {% endblock %}

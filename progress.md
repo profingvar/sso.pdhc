@@ -1232,3 +1232,25 @@ the one file (no pip, no dep drift); release dir updated so a future --build
 keeps the fix; rollback image sso-app:pre1101guid + file backup. Verified:
 /api/health 200, Elias live blob patient_guid == 153a7dbe (== link.ips), siblings
 (eps/dashboard/patientapp) 200.
+
+---
+
+#1103 (2026-12-16) — capture the relative's own personnummer at registration.
+Mutter created a relative account via redeem with NO personnummer; relatives
+table lacked the column. Needed so BankID can bind later (verifies against the
+person's own pnr). Added: Relative.personnummer VARCHAR(13) NULL + migration
+1103; relative_web.normalise_personnummer (SHAPE + valid DATE only — not the
+Luhn check digit, which ips owns and which synthetic data fails by design, #990;
+accepts synthetic AND real, refuses malformed); register now requires it and
+stores YYYYMMDD-NNNN; relative_redeem.html gained a register-only pnr field with
+the 12-digit no-bindestreck lay UX (as the patient invite). BankID integration
+hangs off this anchor, not in scope.
+
+Tests: 4 new in test_relative_redeem_1101.py (requires pnr, strips dash, stores
+normalised, rejects malformed) — all proven to FAIL without the fix; 2 existing
+updated (field now present/required). Full suite 755 pass. Deployed to sso prod
+2026-12-16: migration applied (ALTER TABLE relatives ADD COLUMN), overlay image
+FROM sso-app:pre1103 + COPY the 3 files (no pip), release dir updated, rollback
+image sso-app:pre1103 + file backups. Mutter backfilled: personnummer
+19901111-2428 (valid synthetic, +5 rule). Verified: health 200, guid fix intact,
+siblings (eps/dashboard/patientapp) 200.
