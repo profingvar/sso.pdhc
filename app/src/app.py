@@ -177,7 +177,9 @@ def create_app(config_override=None):
         if isinstance(e, HTTPException):
             return e
         app.logger.exception("Unhandled exception: %s", e)
-        return jsonify({"error": "internal_error", "message": str(e)}), 500
+        # DEBT-48: never echo str(e) to the client (SQL, paths, internals).
+        # The full exception is in the log above.
+        return jsonify({"error": "internal_error", "message": "Internal server error"}), 500
 
     @app.errorhandler(500)
     def handle_500(e):

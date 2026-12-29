@@ -763,3 +763,18 @@ Survey: sso_app is the only service with a FILE audit log; the rest keep audit i
 - app/src/routes/relative_web.py — #1103: normalise_personnummer (shape+date, strips dash); register requires + stores it.
 - app/src/templates/relative_redeem.html — #1103: personnummer field (register-only, 12-digit lay UX, strip non-digits).
 - app/tests/test_relative_redeem_1101.py — #1103: 4 new pnr tests; updated 2 existing (field now present/required).
+
+QC Batch #3 hardening (2026-12-29, branch fix/qc-batch3-sso-hardening):
+- (merge) origin/fix-blob-patient-guid-1101 — DEBT-46, #1101/#1103 live code.
+- .dockerignore (new), app/.dockerignore (new), .gitignore — DEBT-45: keep .env*, *.bak*, *.pre*, tests/ out of images and git.
+- app/src/routes/public.py — DEBT-47: /members without email; /group-leaders without is_su_admin; /access-request non-enumerating (202 always).
+- app/src/routes/partners.py — DEBT-48: cookie-signed writes need X-CSRFToken (also covers read_grants, which imports _require_su).
+- app/src/middleware/cors.py — DEBT-48: credentialed CORS only on /api/*.
+- app/src/services/jwt_service.py — DEBT-48: flush_sessions_and_reissue().
+- app/src/routes/auth.py, app/src/routes/frontend.py — DEBT-48: password change ends other sessions, re-issues the caller's token.
+- app/src/middleware/auth_middleware.py — DEBT-48: require_service_key compares bytes.
+- app/src/app.py — DEBT-48: generic 500 message.
+- app/.env.example — INTERNAL_SERVICE_KEY, KEYAUTH_SERVICE_*, HEALTH_CHECK_INTERVAL.
+- app/src/static/css/pdhc.css, app/src/templates/base.html, su_admin.html, group_admin.html — 0.8rem floor, focus rings, |tojson confirm() messages.
+- app/tests/test_qc_sso_hardening.py (new), app/tests/test_public.py, app/tests/test_read_grants.py — tests.
+- progress.md, changed_files.md — this entry.

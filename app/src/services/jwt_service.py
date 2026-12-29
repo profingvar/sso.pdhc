@@ -139,3 +139,27 @@ def prune_expired_tokens(session):
     now = datetime.now(timezone.utc)
     return session.query(RevokedToken).filter(
         RevokedToken.expires_at < now).delete(synchronize_session=False)
+
+
+def flush_sessions_and_reissue(user, secret_key, expiry_hours=24,
+                               current_payload=None):
+    """End every OTHER session for ``user`` and return a fresh token for this one.
+
+    DEBT-48: a password change left every other open session (and every
+    service token the SSO handshake minted) valid for up to
+    SESSION_EXPIRY_HOURS. Bumping ``User.token_revocation_epoch`` reaches all
+    of them (see ``_flush_user_sessions`` in routes/frontend.py, #862). It
+    also ends the CALLER's token, so the caller gets a new one here and keeps
+    the second-factor claims its current token carried.
+
+    The epoch is floored to the second (pyjwt ``iat`` is whole seconds) and
+    set BEFORE the new token is issued, so the new token's ``iat`` is never
+    below it. Does not commit; the caller owns the transaction.
+    """
+    user.token_revocation_epoch = datetime.now(timezone.utc).replace(microsecond=0)
+    second_factor = None
+    if current_payload and current_payload.get('sfm') and current_payload.get('sfa'):
+        second_factor = {'method': current_payload['sfm'],
+                         'verified_at': current_payload['sfa']}
+    return issue_token(user.guid, secret_key, expiry_hours=expiry_hours,
+                       second_factor=second_factor)

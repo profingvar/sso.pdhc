@@ -34,3 +34,13 @@ logs/
 # Deploy artifacts (predeploy tarballs live in ~/backups/predeploy, not the repo)
 *_deploy_*.tar.gz
 shared/
+
+# DEBT-45: env backups and pre-edit copies must never be committed
+.env
+.env.*
+!.env.example
+.env.bak*
+*.bak
+*.bak*
+*.pre
+*.pre*

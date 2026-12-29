@@ -6,7 +6,9 @@ from urllib.parse import urlencode, urlparse
 from flask import Blueprint, request, jsonify, redirect, g
 
 from src.db import get_db
-from src.services.jwt_service import issue_token, decode_token, revoke_token
+from src.services.jwt_service import (
+    issue_token, decode_token, revoke_token, flush_sessions_and_reissue,
+)
 from src.services.auth_service import authenticate_user, build_access_blob, verify_password, hash_password
 from src.services.audit_log import audit
 from src.middleware.auth_middleware import require_auth
@@ -249,5 +251,18 @@ def change_password():
     # change, and stamp password_changed_at for audit purposes.
     user.force_change_on_next_login = False
     user.password_changed_at = datetime.now(timezone.utc)
+    # DEBT-48: end every other session/service token for this user. The
+    # caller's own token is ended too, so a fresh one is returned (additive
+    # field; clients that ignore it simply log in again).
+    from flask import current_app
+    new_token = flush_sessions_and_reissue(
+        user, current_app.config.get('SECRET_KEY', ''),
+        expiry_hours=current_app.config.get('SESSION_EXPIRY_HOURS', 24),
+        current_payload=getattr(g, 'token_payload', None))
+    if getattr(g, 'auth_via', None) == 'session':
+        from flask import session as flask_session
+        flask_session['token'] = new_token
+    session.commit()
     audit('change_password_success', user_guid=user.guid, ip=request.remote_addr)
-    return jsonify({"message": "Password changed successfully"}), 200
+    return jsonify({"message": "Password changed successfully",
+                    "token": new_token}), 200

@@ -348,7 +348,8 @@ small, .text-sm { font-size: 0.8125rem; }
 }
 
 .form-control:focus {
-    outline: none;
+    outline: 2px solid var(--pdhc-teal);
+    outline-offset: 1px;
     border-color: var(--pdhc-teal);
     box-shadow: 0 0 0 3px rgba(13,148,136,0.12);
 }
@@ -396,7 +397,7 @@ table {
 thead th {
     background: var(--pdhc-bg);
     font-weight: 600;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--pdhc-slate);
@@ -421,7 +422,7 @@ tbody tr:hover { background: var(--pdhc-teal-light); }
     align-items: center;
     padding: 0.1875rem 0.625rem;
     border-radius: 9999px;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
@@ -640,4 +641,16 @@ tbody tr:hover { background: var(--pdhc-teal-light); }
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* QC a11y: a visible keyboard focus ring on every interactive element. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--pdhc-teal);
+    outline-offset: 2px;
 }

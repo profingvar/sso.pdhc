@@ -31,23 +31,23 @@
                             align-items: center; font-size: 0.78rem;
                             color: var(--text-muted); margin-top: 0.15rem; }
 .person-cell .person-guid { display: inline-block; margin-top: 0.15rem;
-                            font-size: 0.7rem; color: #6b7280; cursor: pointer; }
+                            font-size: 0.8rem; color: #6b7280; cursor: pointer; }
 .person-cell .person-guid.copied { background: #dcfce7; }
 
 .org-chip { display: inline-flex; align-items: center; gap: 2px;
             background: #e5e7eb; border-radius: 4px; padding: 1px 6px;
-            font-size: 0.75rem; margin: 1px 0; }
+            font-size: 0.8rem; margin: 1px 0; }
 .org-chip-x { background: none; border: none; color: var(--danger);
               cursor: pointer; font-size: 0.8rem; padding: 0 2px; line-height: 1; }
-.no-org { color: var(--danger); font-size: 0.75rem; font-weight: 600; }
+.no-org { color: var(--danger); font-size: 0.8rem; font-weight: 600; }
 /* Employment (vårdgivare) and affiliation (vårdenhet · roll), 2026-11-13 */
-.emp-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em;
+.emp-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;
              color: var(--text-muted, #6b7280); margin-top: 3px; }
 .emp-label:first-child { margin-top: 0; }
 .aff-chip { display: inline-block; background: #dbeafe; border-radius: 4px;
-            padding: 1px 6px; font-size: 0.75rem; margin: 1px 0; }
+            padding: 1px 6px; font-size: 0.8rem; margin: 1px 0; }
 .aff-chip.aff-suspended { background: #f3f4f6; color: #6b7280; text-decoration: line-through; }
-.legacy-memberships { margin-top: 3px; font-size: 0.7rem; color: var(--text-muted, #6b7280); }
+.legacy-memberships { margin-top: 3px; font-size: 0.8rem; color: var(--text-muted, #6b7280); }
 .legacy-memberships summary { cursor: pointer; }
 .org-chip-legacy { background: #f3f4f6; color: #6b7280; }
 
@@ -57,7 +57,7 @@
 .org-table tr.org-unit > td:first-child { padding-left: 1.75rem; }
 .org-table tr.org-unit-empty > td { padding-left: 1.75rem; }
 .org-tree-stem { color: #94a3b8; margin-right: 0.3rem; }
-.org-unit-count { font-size: 0.75rem; color: var(--text-muted); margin-left: 0.4rem; }
+.org-unit-count { font-size: 0.8rem; color: var(--text-muted); margin-left: 0.4rem; }
 .org-badge-cg   { background: #dbeafe; color: #1e40af; }
 .org-badge-unit { background: #dcfce7; color: #166534; }
 .org-badge-ext  { background: #ede9fe; color: #5b21b6; }
@@ -173,7 +173,7 @@
                                   title="Professional role (a label; patient access comes from affiliations)">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
-                                <select name="professional_role" style="font-size:0.7rem;padding:0 2px;" onchange="this.form.submit()">
+                                <select name="professional_role" style="font-size:0.8rem;padding:0 2px;" onchange="this.form.submit()">
                                     {% if not u.professional_role %}<option value="" selected disabled>— no role —</option>{% endif %}
                                     {% for pr in ('doctor', 'nurse', 'other') %}
                                     <option value="{{ pr }}" {% if u.professional_role == pr %}selected{% endif %}>{{ pr }}</option>
@@ -186,15 +186,15 @@
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                                 <input type="text" name="hsa_id" value="{{ u.hsa_id or '' }}" placeholder="SE…-SYNT…" maxlength="31"
-                                       style="font-size:0.7rem;padding:0 2px;width:11rem;" aria-label="HSA-id">
-                                <select name="legitimation" style="font-size:0.7rem;padding:0 2px;" aria-label="Legitimation">
+                                       style="font-size:0.8rem;padding:0 2px;width:11rem;" aria-label="HSA-id">
+                                <select name="legitimation" style="font-size:0.8rem;padding:0 2px;" aria-label="Legitimation">
                                     <option value="" {% if not u.legitimation %}selected{% endif %}>— ingen legitimation —</option>
                                     {% for code, name in legitimationsyrken.items() %}
                                     <option value="{{ code }}" {% if u.legitimation == code %}selected{% endif %}>{{ name }}</option>
                                     {% endfor %}
                                 </select>
-                                <button type="submit" style="font-size:0.7rem;padding:0 4px;">Spara</button>
-                                {% if u.legitimation and not u.legitimation_verified %}<span style="font-size:0.65rem;opacity:0.7;">ej verifierad</span>{% endif %}
+                                <button type="submit" style="font-size:0.8rem;padding:0 4px;">Spara</button>
+                                {% if u.legitimation and not u.legitimation_verified %}<span style="font-size:0.8rem;opacity:0.7;">ej verifierad</span>{% endif %}
                             </form>
                         {% else %}
                             <span title="Personnummer">{{ u.personnummer or '— no personnummer —' }}</span>
@@ -233,7 +233,7 @@
                         <form method="post" action="/admin/assign-employment" style="display:inline-flex;gap:2px;align-items:center;margin-top:2px;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
-                            <select name="caregiver_guid" style="font-size:0.7rem;padding:1px 4px;max-width:150px;" required
+                            <select name="caregiver_guid" style="font-size:0.8rem;padding:1px 4px;max-width:150px;" required
                                     title="Anställ {{ u.email }} hos en vårdgivare (bara vårdgivare listas)">
                                 <option value="">+ Anställning</option>
                                 {% for o in organisations %}
@@ -242,7 +242,7 @@
                                     {% endif %}
                                 {% endfor %}
                             </select>
-                            <button type="submit" class="btn btn-sm btn-secondary" style="padding:1px 6px;font-size:0.7rem;">Add</button>
+                            <button type="submit" class="btn btn-sm btn-secondary" style="padding:1px 6px;font-size:0.8rem;">Add</button>
                         </form>
 
                         <div class="emp-label">Affilierad till</div>
@@ -282,10 +282,10 @@
                     {% if u.user_type == 'professional' %}
                         {# Ticket #46: direct grants — removable by SU. #}
                         {% for p in u.direct_phases %}
-                            <span style="display:inline-flex;align-items:center;gap:2px;background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 6px;font-size:0.75rem;margin:1px 0;" title="Direct grant">
+                            <span style="display:inline-flex;align-items:center;gap:2px;background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 6px;font-size:0.8rem;margin:1px 0;" title="Direct grant">
                                 {{ p }}
                                 <form method="post" action="/admin/revoke-phase" style="display:inline;margin:0;"
-                                      onsubmit="return confirm('Revoke direct phase &quot;{{ p }}&quot; from {{ u.email }}? Group-derived access remains.');">
+                                      onsubmit='return confirm({{ ('Revoke direct phase "' ~ (p)|string ~ '" from ' ~ (u.email)|string ~ '? Group-derived access remains.')|tojson }});'>
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                                     <input type="hidden" name="phase" value="{{ p }}">
@@ -295,17 +295,17 @@
                         {% endfor %}
                         {# Group-derived — advisory, not removable here. #}
                         {% for gp in u.group_phases %}
-                            <span style="display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:4px;padding:1px 6px;font-size:0.75rem;margin:1px 0;" title="Via group: {{ gp.group_name }}">
-                                {{ gp.phase }} <em style="font-size:0.65rem;opacity:0.7;">(grp)</em>
+                            <span style="display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:4px;padding:1px 6px;font-size:0.8rem;margin:1px 0;" title="Via group: {{ gp.group_name }}">
+                                {{ gp.phase }} <em style="font-size:0.8rem;opacity:0.7;">(grp)</em>
                             </span>
                         {% endfor %}
                         {% if not u.direct_phases and not u.group_phases %}
-                            <span style="color:var(--muted,#6b7280);font-size:0.75rem;">—</span>
+                            <span style="color:var(--muted,#6b7280);font-size:0.8rem;">—</span>
                         {% endif %}
                         <form method="post" action="/admin/grant-phase" style="display:inline-flex;gap:2px;align-items:center;margin-top:2px;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
-                            <select name="phase" style="font-size:0.7rem;padding:1px 4px;" required>
+                            <select name="phase" style="font-size:0.8rem;padding:1px 4px;" required>
                                 <option value="">+ Phase</option>
                                 {% for pn in phase_names %}
                                     {% if pn not in u.direct_phases %}
@@ -313,7 +313,7 @@
                                     {% endif %}
                                 {% endfor %}
                             </select>
-                            <button type="submit" class="btn btn-sm btn-secondary" style="padding:1px 6px;font-size:0.7rem;">Grant</button>
+                            <button type="submit" class="btn btn-sm btn-secondary" style="padding:1px 6px;font-size:0.8rem;">Grant</button>
                         </form>
                     {% else %}
                         -
@@ -326,7 +326,7 @@
                     <form method="post" action="/admin/promote-su" style="display:inline;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
-                        <input type="password" name="password" placeholder="Your password" style="width:100px;padding:2px 4px;font-size:0.75rem;" required>
+                        <input type="password" name="password" placeholder="Your password" style="width:100px;padding:2px 4px;font-size:0.8rem;" required>
                         <button type="submit" class="btn btn-sm btn-primary"
                                 title="Make this person a super-admin: full access to every organisation and every admin action here. Requires YOUR password in the box to the left.">Promote SU</button>
                     </form>
@@ -336,7 +336,7 @@
                        password is flashed once after submit; the user is
                        forced to change it on next login. #}
                     <form method="post" action="/admin/reset-password" style="display:inline;"
-                          onsubmit="return confirm('Reset password for {{ u.email }}? A temp password will be shown once after submit.');">
+                          onsubmit='return confirm({{ ('Reset password for ' ~ (u.email)|string ~ '? A temp password will be shown once after submit.')|tojson }});'>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                         <button type="submit" class="btn btn-sm btn-secondary"
@@ -346,7 +346,7 @@
                     {# #1045: lost second factor. The one-time re-enrolment
                        code is shown once, on the page that follows. #}
                     <form method="post" action="/admin/second-factor-reset" style="display:inline;"
-                          onsubmit="return confirm('Återställ andra faktorn för {{ u.email }}? Kontrollera först vem patienten är. En engångskod visas en gång efteråt.');">
+                          onsubmit='return confirm({{ ('Återställ andra faktorn för ' ~ (u.email)|string ~ '? Kontrollera först vem patienten är. En engångskod visas en gång efteråt.')|tojson }});'>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                         <button type="submit" class="btn btn-sm btn-secondary"
@@ -356,7 +356,7 @@
                     {# #1055: the same reset for a professional. The code lets
                        them log in again; a new factor is then optional. #}
                     <form method="post" action="/admin/second-factor-reset" style="display:inline;"
-                          onsubmit="return confirm('Återställ andra faktorn för {{ u.email }}? Kontrollera först vem personen är. En engångskod visas en gång efteråt.');">
+                          onsubmit='return confirm({{ ('Återställ andra faktorn för ' ~ (u.email)|string ~ '? Kontrollera först vem personen är. En engångskod visas en gång efteråt.')|tojson }});'>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                         <button type="submit" class="btn btn-sm btn-secondary"
@@ -367,14 +367,14 @@
                        token_revocation_epoch so every outstanding JWT is
                        rejected on next use. #}
                     <form method="post" action="/admin/flush-sessions" style="display:inline;"
-                          onsubmit="return confirm('Flush all sessions for {{ u.email }}? They will be logged out of every device immediately.');">
+                          onsubmit='return confirm({{ ('Flush all sessions for ' ~ (u.email)|string ~ '? They will be logged out of every device immediately.')|tojson }});'>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                         <button type="submit" class="btn btn-sm btn-secondary"
                             title="Log this person out of every device immediately by invalidating all their issued tokens. Their password is unchanged.">Flush</button>
                     </form>
                     <form method="post" action="/admin/delete-user" style="display:inline;"
-                          onsubmit="return confirm('Delete user {{ u.email }}?');">
+                          onsubmit='return confirm({{ ('Delete user ' ~ (u.email)|string ~ ' permanently? This cannot be undone.')|tojson }});'>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="user_guid" value="{{ u.user_guid }}">
                         <button type="submit" class="btn btn-sm btn-danger"
@@ -412,7 +412,7 @@
         <div style="font-size:0.8rem;font-weight:600;margin-top:0.5rem;">Anställd av (vårdgivare)</div>
         <div id="s9-emps" style="font-size:0.78rem;margin:0.2rem 0;"></div>
         <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;margin-bottom:0.6rem;">
-            <select id="s9-cg" style="font-size:0.75rem;max-width:220px;"></select>
+            <select id="s9-cg" style="font-size:0.8rem;max-width:220px;"></select>
             <button class="btn btn-sm btn-secondary" onclick="s9AddEmployment()">Lägg till anställning</button>
         </div>
         <div style="font-size:0.8rem;font-weight:600;">Affilierad till (vårdenheter under anställningarna)</div>
@@ -424,15 +424,15 @@
             {# Filled from the person's employments on Load: only vårdenheter
                under a vårdgivare the person is employed by, grouped by
                vårdgivare. The server enforces the same rule (409). #}
-            <select id="s9-unit" style="font-size:0.75rem;max-width:240px;"></select>
-            <select id="s9-role" style="font-size:0.75rem;"></select>
-            <select id="s9-projects" multiple size="2" style="font-size:0.75rem;display:none;max-width:200px;" title="Research projects (researcher only)"></select>
+            <select id="s9-unit" style="font-size:0.8rem;max-width:240px;"></select>
+            <select id="s9-role" style="font-size:0.8rem;"></select>
+            <select id="s9-projects" multiple size="2" style="font-size:0.8rem;display:none;max-width:200px;" title="Research projects (researcher only)"></select>
             <button class="btn btn-sm btn-primary" onclick="s9AddAffiliation()">Assign affiliation</button>
             <span style="flex:1"></span>
             <button class="btn btn-sm" id="s9-activate" onclick="s9Activate()" style="background:#16a34a;color:#fff;">Activate</button>
             <button class="btn btn-sm btn-secondary" onclick="s9Deactivate()">Deactivate</button>
         </div>
-        <div id="s9-msg" style="font-size:0.75rem;margin-top:0.35rem;"></div>
+        <div id="s9-msg" style="font-size:0.8rem;margin-top:0.35rem;"></div>
     </div>
 </div>
 
@@ -552,7 +552,7 @@
                 <td title="GUID: {{ u.organisation_guid }}">
                     <span class="badge org-badge-unit">Vårdenhet</span>
                     {{ u.name }}
-                    <code style="font-size:0.7rem;">parent {{ (u.parent_caregiver_guid or '—')[:8] }}…</code>
+                    <code style="font-size:0.8rem;">parent {{ (u.parent_caregiver_guid or '—')[:8] }}…</code>
                     {{ org_reparent_form(u) }}
                 </td>
                 <td>{{ u.user_assignment_count }}</td>
@@ -753,7 +753,7 @@
                     <td style="color:var(--muted);" title="Category label — does not grant phase access.">{{ g.category }}</td>
                     <td>
                         <form method="post" action="/admin/delete-group" style="display:inline;"
-                              onsubmit="return confirm('Delete group {{ g.name }}?');">
+                              onsubmit='return confirm({{ ('Delete group ' ~ (g.name)|string ~ '?')|tojson }});'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="group_guid" value="{{ g.guid }}">
                             <button type="submit" class="btn btn-sm btn-danger">Delete</button>
@@ -787,9 +787,9 @@
 <div class="card">
     <h3 style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
         External Partners
-        <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted,#6b7280);">third-party callers licensed to talk to PDHC</span>
-        <button onclick="window._partnersRefresh()" style="margin-left:auto;font-size:0.75rem;padding:3px 10px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:var(--bg,#fff);color:var(--text,#374151);cursor:pointer;">Reload</button>
-        <button onclick="window._partnersToggleNew()" style="font-size:0.75rem;padding:3px 10px;border-radius:4px;border:none;background:#2563eb;color:#fff;cursor:pointer;">+ Register partner</button>
+        <span style="font-size:0.8rem;font-weight:400;color:var(--text-muted,#6b7280);">third-party callers licensed to talk to PDHC</span>
+        <button onclick="window._partnersRefresh()" style="margin-left:auto;font-size:0.8rem;padding:3px 10px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:var(--bg,#fff);color:var(--text,#374151);cursor:pointer;">Reload</button>
+        <button onclick="window._partnersToggleNew()" style="font-size:0.8rem;padding:3px 10px;border-radius:4px;border:none;background:#2563eb;color:#fff;cursor:pointer;">+ Register partner</button>
     </h3>
 
     <!-- Block A: Register form (collapsed by default) -->
@@ -908,10 +908,10 @@
                 <input id="reg-role-code" placeholder="code" style="width:90px;font-size:0.78rem;padding:2px 4px;">
                 <input id="reg-role-name" placeholder="display name" style="width:120px;font-size:0.78rem;padding:2px 4px;">
                 <select id="reg-role-zone" style="font-size:0.78rem;"><option value="care">care</option><option value="analysis">analysis</option></select>
-                <span id="reg-role-phases" style="display:inline-flex;gap:6px;font-size:0.75rem;align-items:center;">
+                <span id="reg-role-phases" style="display:inline-flex;gap:6px;font-size:0.8rem;align-items:center;">
                     {% for pn in phase_names %}<label style="font-weight:400;"><input type="checkbox" value="{{ pn }}"> {{ pn }}</label>{% endfor %}
                 </span>
-                <button class="btn btn-sm btn-primary" onclick="window._regAddRole()" style="font-size:0.75rem;">Add role</button>
+                <button class="btn btn-sm btn-primary" onclick="window._regAddRole()" style="font-size:0.8rem;">Add role</button>
             </div>
         </div>
         <div>
@@ -923,7 +923,7 @@
             <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;margin-top:0.4rem;">
                 <input id="reg-proj-name" placeholder="project name" style="width:130px;font-size:0.78rem;padding:2px 4px;">
                 <input id="reg-proj-ethics" placeholder="ethics ref (opt)" style="width:110px;font-size:0.78rem;padding:2px 4px;">
-                <button class="btn btn-sm btn-primary" onclick="window._regAddProject()" style="font-size:0.75rem;">Add project</button>
+                <button class="btn btn-sm btn-primary" onclick="window._regAddProject()" style="font-size:0.8rem;">Add project</button>
             </div>
         </div>
     </div>
@@ -994,7 +994,7 @@
 
     function statusBadge(status) {
         const colors = {active: '#16a34a', suspended: '#d97706', revoked: '#dc2626'};
-        return `<span style="display:inline-block;padding:1px 7px;border-radius:9999px;font-size:0.7rem;background:${colors[status] || '#6b7280'};color:#fff;">${status}</span>`;
+        return `<span style="display:inline-block;padding:1px 7px;border-radius:9999px;font-size:0.8rem;background:${colors[status] || '#6b7280'};color:#fff;">${status}</span>`;
     }
 
     async function refresh() {
@@ -1010,18 +1010,18 @@
             }
             tbody.innerHTML = data.partners.map(p => `
                 <tr>
-                    <td><strong>${p.display_name}</strong><br><code style="font-size:0.7rem;color:#6b7280;cursor:pointer;" onclick="navigator.clipboard.writeText('${p.partner_guid}');this.style.background='#dcfce7';setTimeout(()=>this.style.background='',600)">${p.partner_guid.slice(0,8)}…</code></td>
+                    <td><strong>${p.display_name}</strong><br><code style="font-size:0.8rem;color:#6b7280;cursor:pointer;" onclick="navigator.clipboard.writeText('${p.partner_guid}');this.style.background='#dcfce7';setTimeout(()=>this.style.background='',600)">${p.partner_guid.slice(0,8)}…</code></td>
                     <td>${p.country_code}</td>
-                    <td>${p.contact_email || ''}<br><span style="font-size:0.75rem;color:#6b7280;">${p.contact_name || ''}</span></td>
+                    <td>${p.contact_email || ''}<br><span style="font-size:0.8rem;color:#6b7280;">${p.contact_name || ''}</span></td>
                     <td>${p.auth_kind}</td>
                     <td>${statusBadge(p.status)}</td>
                     <td style="white-space:nowrap;">${p.expires_at ? p.expires_at.slice(0,10) : '—'}</td>
                     <td style="text-align:right;white-space:nowrap;">
-                        ${p.status === 'active' ? `<button onclick="window._rgOpen('${p.partner_guid}')" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid #2563eb;background:#fff;color:#2563eb;cursor:pointer;" title="Time-limited read key for CDR data">Read access</button>` : ''}
-                        <button onclick="window._partnersRotate('${p.partner_guid}')" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:#fff;cursor:pointer;">Rotate</button>
-                        ${p.status === 'active' ? `<button onclick="window._partnersSuspend('${p.partner_guid}')" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid #d97706;background:#fff;color:#d97706;cursor:pointer;">Suspend</button>` :
-                          p.status === 'suspended' ? `<button onclick="window._partnersReactivate('${p.partner_guid}')" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid #16a34a;background:#fff;color:#16a34a;cursor:pointer;">Reactivate</button>` : ''}
-                        ${p.status !== 'revoked' ? `<button onclick="window._partnersRevoke('${p.partner_guid}')" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid #dc2626;background:#fff;color:#dc2626;cursor:pointer;">Revoke</button>` : ''}
+                        ${p.status === 'active' ? `<button onclick="window._rgOpen('${p.partner_guid}')" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid #2563eb;background:#fff;color:#2563eb;cursor:pointer;" title="Time-limited read key for CDR data">Read access</button>` : ''}
+                        <button onclick="window._partnersRotate('${p.partner_guid}')" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:#fff;cursor:pointer;">Rotate</button>
+                        ${p.status === 'active' ? `<button onclick="window._partnersSuspend('${p.partner_guid}')" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid #d97706;background:#fff;color:#d97706;cursor:pointer;">Suspend</button>` :
+                          p.status === 'suspended' ? `<button onclick="window._partnersReactivate('${p.partner_guid}')" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid #16a34a;background:#fff;color:#16a34a;cursor:pointer;">Reactivate</button>` : ''}
+                        ${p.status !== 'revoked' ? `<button onclick="window._partnersRevoke('${p.partner_guid}')" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid #dc2626;background:#fff;color:#dc2626;cursor:pointer;">Revoke</button>` : ''}
                     </td>
                 </tr>`).join('');
         } catch (e) {
@@ -1092,7 +1092,7 @@
         el.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
             <h4 style="margin:0;font-size:0.9rem;">Read access for ${rgEsc(me.display_name || partnerGuid)}</h4>
-            <button onclick="document.getElementById('rg-panel').remove()" style="font-size:0.75rem;padding:2px 8px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:#fff;cursor:pointer;">Close</button>
+            <button onclick="document.getElementById('rg-panel').remove()" style="font-size:0.8rem;padding:2px 8px;border-radius:4px;border:1px solid var(--border,#d1d5db);background:#fff;cursor:pointer;">Close</button>
           </div>
           <p style="font-size:0.8rem;color:#374151;margin:0.4rem 0 0.6rem;">
             The partner reads de-identified data: the real patient GUID, sex, birth year,
@@ -1308,7 +1308,7 @@
                         '<td>' + (u.is_active ? 'Yes' : 'No') + '</td>' +
                         '<td style="font-size:0.8rem;">' + keyInfo + '</td>' +
                         '<td><button onclick="document.getElementById(\'km-username\').value=\'' + u.username + '\'" ' +
-                        'style="font-size:0.75rem;padding:2px 8px;border-radius:3px;border:1px solid var(--border,#d1d5db);background:var(--bg,#fff);cursor:pointer;">New key</button></td>';
+                        'style="font-size:0.8rem;padding:2px 8px;border-radius:3px;border:1px solid var(--border,#d1d5db);background:var(--bg,#fff);cursor:pointer;">New key</button></td>';
                     tbody.appendChild(tr);
                 });
             })
@@ -1542,7 +1542,7 @@
         tb.innerHTML = rows.length ? rows.map(x => `<tr>
             <td><code>${esc(x.code)}</code></td><td>${esc(x.display_name)}</td><td>${esc(x.zone)}</td>
             <td style="font-size:0.72rem;">${(x.permitted_phases || []).join(', ') || '—'}</td>
-            <td><button class="btn btn-sm btn-danger" style="font-size:0.7rem;padding:1px 5px;"
+            <td><button class="btn btn-sm btn-danger" style="font-size:0.8rem;padding:1px 5px;"
                 onclick="window._regDelRole('${x.guid}','${esc(x.code)}')">del</button></td>
             </tr>`).join('') : '<tr><td colspan="5" class="text-muted">none</td></tr>';
     }
@@ -1552,7 +1552,7 @@
         const tb = document.getElementById('reg-proj-body');
         tb.innerHTML = rows.length ? rows.map(x => `<tr>
             <td>${esc(x.name)}</td><td style="font-size:0.72rem;">${esc(x.ethics_ref) || '—'}</td>
-            <td><button class="btn btn-sm btn-danger" style="font-size:0.7rem;padding:1px 5px;"
+            <td><button class="btn btn-sm btn-danger" style="font-size:0.8rem;padding:1px 5px;"
                 onclick="window._regDelProject('${x.guid}')">del</button></td>
             </tr>`).join('') : '<tr><td colspan="3" class="text-muted">none</td></tr>';
     }

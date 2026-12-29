@@ -10,6 +10,12 @@ from src.middleware.rate_limit import rate_limit
 
 public_bp = Blueprint('public', __name__, url_prefix='/api/public')
 
+# DEBT-47: the one answer /access-request gives to every valid submission.
+_ACCESS_REQUEST_ACCEPTED = {
+    "status": "pending",
+    "message": "Access request received. If it can be accepted, a leader will review it.",
+}
+
 
 @public_bp.route('/organisations', methods=['GET'])
 @rate_limit(max_requests=60, window_seconds=60)
@@ -29,7 +35,13 @@ def list_organisations():
 @public_bp.route('/organisations/<org_guid>/members', methods=['GET'])
 @rate_limit(max_requests=60, window_seconds=60)
 def list_organisation_members(org_guid):
-    """GET /api/public/organisations/<guid>/members — professionals in an org."""
+    """GET /api/public/organisations/<guid>/members — professionals in an org.
+
+    DEBT-47: unauthenticated, so it carries NO email (it used to leak every
+    professional's address). contract-web's recipient picker calls it without
+    a credential and needs only user_guid, first/last name and role. Its
+    `|| m.email` fallback is never reached because the name is never blank.
+    """
     session = get_db()
     from src.models.organisation import Organisation
     from src.models.user_organisation import UserOrganisation
@@ -46,12 +58,15 @@ def list_organisation_members(org_guid):
         user = session.query(User).filter_by(guid=link.user_guid).first()
         if user and user.user_type == 'professional':
             prof = session.query(Professional).filter_by(user_id=user.id).first()
+            first_name = (prof.first_name if prof else '') or ''
+            last_name = (prof.last_name if prof else '') or ''
+            if not (first_name + last_name).strip():
+                first_name = 'Unnamed professional'
             members.append({
                 'user_guid': user.guid,
-                'first_name': prof.first_name if prof else '',
-                'last_name': prof.last_name if prof else '',
+                'first_name': first_name,
+                'last_name': last_name,
                 'professional_role': prof.professional_role if prof else '',
-                'email': user.email,
             })
 
     return jsonify(members), 200
@@ -104,7 +119,8 @@ def list_group_leaders():
                 'user_guid': user.guid,
                 'first_name': prof.first_name if prof else '',
                 'last_name': prof.last_name if prof else '',
-                'is_su_admin': user.is_su_admin,
+                # DEBT-47: no `is_su_admin` here. The list is public and must
+                # not map out the platform's superusers.
             })
 
     return jsonify(result), 200
@@ -163,10 +179,16 @@ def submit_access_request():
     if leader is None:
         return jsonify({"error": "not_found", "message": "Chosen leader not found"}), 404
 
-    # Check email not already in use
+    # DEBT-47: an already-registered email gets the SAME answer as a new
+    # request (it used to get 409 "Email already registered", an
+    # account-enumeration oracle). Nothing is stored; the operator sees it
+    # in the audit log.
     existing = session.query(User).filter_by(email=email).first()
     if existing:
-        return jsonify({"error": "conflict", "message": "Email already registered"}), 409
+        audit('access_request_existing_email', user_guid=existing.guid, detail={
+            'organisation_guid': organisation_guid,
+        }, ip=request.remote_addr)
+        return jsonify(_ACCESS_REQUEST_ACCEPTED), 202
 
     from src.models.access_request import AccessRequest
     ar = AccessRequest(
@@ -187,8 +209,6 @@ def submit_access_request():
         'email': email, 'organisation_guid': organisation_guid,
     }, ip=request.remote_addr)
 
-    return jsonify({
-        "access_request_guid": ar.guid,
-        "status": "pending",
-        "message": "Access request submitted. A leader will review your request.",
-    }), 201
+    # Identical to the existing-email answer above (status, body), so the
+    # response does not reveal whether the address already has an account.
+    return jsonify(_ACCESS_REQUEST_ACCEPTED), 202

@@ -1,0 +1,29 @@
+# DEBT-45: keep secrets, backups and test code out of the sso_app image.
+# The build context is app/ (app/docker-compose.yml: `build: .`), so this is
+# the file docker reads. It used to be missing, and five .env.bak* files were
+# baked into /app of the live image. .env.example is the only env file kept.
+.env
+.env.*
+!.env.example
+.env.bak*
+*.bak
+*.bak*
+*.pre
+*.pre*
+*.orig
+*.rej
+
+# Tests and dev-only files
+tests/
+requirements-dev.txt
+
+# Local state
+venv/
+.venv/
+logs/
+results/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.git

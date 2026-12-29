@@ -2209,6 +2209,19 @@ def change_password():
         # Ticket #43: clear SU-set force-change flag on self-service change.
         user.force_change_on_next_login = False
         user.password_changed_at = datetime.now(timezone.utc)
+        # DEBT-48: end every other session/service token for this user, and
+        # keep THIS browser signed in with a fresh session token.
+        from src.services.jwt_service import flush_sessions_and_reissue, decode_token
+        secret = current_app.config.get('SECRET_KEY', '')
+        try:
+            current_payload = decode_token(session.get('token'), secret)
+        except (TokenExpiredError, TokenInvalidError):
+            current_payload = None
+        session['token'] = flush_sessions_and_reissue(
+            user, secret,
+            expiry_hours=current_app.config.get('SESSION_EXPIRY_HOURS', 24),
+            current_payload=current_payload)
+        db.commit()
         audit('change_password_success', user_guid=user.guid, ip=request.remote_addr)
         flash('Password changed successfully.', 'success')
         return redirect(url_for('frontend.dashboard'))

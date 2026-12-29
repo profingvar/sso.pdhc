@@ -50,6 +50,22 @@ partners_bp = Blueprint('partners', __name__)
 # Auth helper — Bearer token OR session cookie, then must be SU
 # ---------------------------------------------------------------------------
 
+_SAFE_METHODS = frozenset(('GET', 'HEAD', 'OPTIONS'))
+
+
+def _csrf_header_valid() -> bool:
+    header = request.headers.get('X-CSRFToken', '')
+    if not header:
+        return False
+    from flask_wtf.csrf import validate_csrf
+    from wtforms.validators import ValidationError
+    try:
+        validate_csrf(header)
+    except ValidationError:
+        return False
+    return True
+
+
 def _resolve_su_user():
     from src.models.user import User
     db = get_db()
@@ -68,6 +84,12 @@ def _resolve_su_user():
 
     sess_token = session.get('token')
     if sess_token:
+        # DEBT-48: the blueprint is CSRF-exempt (Bearer clients), so a cookie
+        # must bring its own proof on writes. A cross-site page can make the
+        # browser send the cookie, never a valid X-CSRFToken. The SU page's
+        # authHeaders() already sends it. Reads stay cookie-only.
+        if request.method not in _SAFE_METHODS and not _csrf_header_valid():
+            return None
         try:
             payload = validate_token(sess_token, secret, db)
             user = db.query(User).filter_by(guid=payload['sub']).first()

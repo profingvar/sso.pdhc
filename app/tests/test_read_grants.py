@@ -139,7 +139,11 @@ def test_admin_page_carries_the_organisations_for_the_picker(client, seeded_app)
 
 def test_a_session_signed_su_can_issue_without_a_bearer(client, seeded_app, partner):
     _session(client, seeded_app)
+    # DEBT-48: a cookie-signed write must carry the page's X-CSRFToken.
+    import re
+    m = re.search(r"'X-CSRFToken': '([^']+)'", client.get('/admin').get_data(as_text=True))
     r = client.post(f'/api/admin/partners/{partner}/read-grants',
+                    headers={'X-CSRFToken': m.group(1)},
                     json={'org_guids': [seeded_app['org_guid']], 'cdrs': ['cdr2'], 'hours': 1,
                           'purpose_code': 'statistics'})
     assert r.status_code == 201, r.get_data(as_text=True)

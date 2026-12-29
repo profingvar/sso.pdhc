@@ -169,10 +169,10 @@ class TestAccessRequest:
             'requested_phases': ['planning'],
             'chosen_leader_guid': seed_data['su_guid'],
         })
-        assert resp.status_code == 201
+        # DEBT-47: 202 with a generic body, identical for a known email.
+        assert resp.status_code == 202
         data = resp.get_json()
         assert data['status'] == 'pending'
-        assert 'access_request_guid' in data
 
     def test_submit_access_request_missing_fields(self, client, seed_data):
         resp = client.post('/api/public/access-request', json={
@@ -219,7 +219,9 @@ class TestAccessRequest:
             'requested_phases': [],
             'chosen_leader_guid': seed_data['su_guid'],
         })
-        assert resp.status_code == 409
+        # DEBT-47: no 409 "Email already registered" (account enumeration).
+        assert resp.status_code == 202
+        assert 'already' not in resp.get_data(as_text=True).lower()
 
     def test_submit_access_request_short_password(self, client, seed_data):
         resp = client.post('/api/public/access-request', json={

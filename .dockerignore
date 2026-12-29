@@ -1,0 +1,13 @@
+# DEBT-45: the image is built from app/ (see app/.dockerignore). This root
+# file only guards a build run from the repo root by mistake.
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/*.bak*
+**/*.pre*
+**/tests/
+**/venv/
+**/__pycache__/
+results/
+logs/

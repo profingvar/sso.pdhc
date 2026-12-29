@@ -1254,3 +1254,46 @@ FROM sso-app:pre1103 + COPY the 3 files (no pip), release dir updated, rollback
 image sso-app:pre1103 + file backups. Mutter backfilled: personnummer
 19901111-2428 (valid synthetic, +5 rule). Verified: health 200, guid fix intact,
 siblings (eps/dashboard/patientapp) 200.
+
+---
+
+QC Batch #3 hardening (2026-12-29, branch fix/qc-batch3-sso-hardening) —
+DEBT-45..48 from the pdhc-knowledge sso.pdhc repo card. sso freeze lifted by
+Martin (INV-07, 2026-12-29). Not merged, not deployed (review first).
+
+- DEBT-46: merged origin/fix-blob-patient-guid-1101 (#1101 blob patient_guid,
+  #1103 relatives.personnummer) — the code live on the Mac mini — cleanly.
+- DEBT-45: app/.dockerignore (the build context) + root .dockerignore exclude
+  .env, .env.*, .env.bak*, *.bak*, *.pre*, tests/; .gitignore likewise.
+  A rebuild purges the .env.bak* files baked into the live sso_app image.
+- DEBT-47: /api/public/organisations/<g>/members returns no email (contract-web
+  calls it without a credential and only uses user_guid, names, role; a blank
+  name becomes "Unnamed professional" so its `|| m.email` fallback is never
+  reached). /api/public/group-leaders drops is_su_admin. /api/public/
+  access-request answers 202 with one generic body for new AND known emails
+  (no 409 "Email already registered"); a known email stores nothing and is
+  audited as access_request_existing_email.
+- DEBT-48: partner/read-grant writes on a session cookie need a valid
+  X-CSRFToken (Bearer unchanged, reads unchanged; the SU page already sends
+  it). Credentialed CORS only on /api/* (/fhir/* without credentials, HTML
+  none). Password change (API + web) bumps token_revocation_epoch and issues
+  a fresh token for the caller (API: additive `token` field; web: session
+  updated). require_service_key compares UTF-8 bytes (non-ASCII -> 401, not
+  500). The generic Exception handler no longer echoes str(e).
+  .env.example documents INTERNAL_SERVICE_KEY, KEYAUTH_SERVICE_*,
+  HEALTH_CHECK_INTERVAL (the last two are read by config.py but not copied
+  into app.config by create_app() — noted there, not changed).
+- UI: micro-text floor 0.8rem (was 0.65–0.75rem), visible focus rings
+  (:focus-visible + no `outline: none` on inputs). Delete-user and 2FA-reset
+  already had confirm(); every confirm() naming a person/group is now built
+  with |tojson in a single-quoted attribute (an email or group name with `'`
+  could break out of the JS string before), delete-user text made explicit.
+- Migrations 1101_add_last_login_at.sql and 1103_add_relative_personnummer.sql
+  are both idempotent (ADD COLUMN IF NOT EXISTS). This file records 1103 as
+  applied in prod on 2026-12-16; 1101 is unverified here.
+
+Tests: new app/tests/test_qc_sso_hardening.py (members/leaders/access-request,
+partner + read-grant CSRF on cookie, CORS scope, password-change revocation
+API + web, non-ASCII service key, generic 500, confirm escaping, .dockerignore
+/.gitignore). Updated: test_public.py (202, no 409), test_read_grants.py
+(session issue sends X-CSRFToken). Full-suite result: see the commit message.

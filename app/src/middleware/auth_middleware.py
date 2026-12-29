@@ -158,7 +158,10 @@ def require_service_key(f):
         if not key:
             return jsonify({'error': 'unauthorized'}), 401
         provided = request.headers.get('X-Service-Key', '')
-        if not provided or not hmac_mod.compare_digest(provided, key):
+        # DEBT-48: compare BYTES. compare_digest raises TypeError on a str
+        # holding non-ASCII characters, which turned a bad header into a 500.
+        if not provided or not hmac_mod.compare_digest(
+                provided.encode('utf-8'), key.encode('utf-8')):
             return jsonify({'error': 'unauthorized'}), 401
         return f(*args, **kwargs)
     return decorated
