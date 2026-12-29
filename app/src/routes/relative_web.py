@@ -11,6 +11,7 @@ are the authenticated relative who has accepted. After a successful redeem we
 confirm only in general terms.
 """
 import re
+from datetime import date
 
 from flask import (Blueprint, render_template, request, current_app)
 
@@ -25,6 +26,28 @@ relative_web_bp = Blueprint('relative_web', __name__)
 
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 _MIN_PASSWORD = 8
+
+
+def normalise_personnummer(raw):
+    """#1103: accept 12 digits (ÅÅÅÅMMDDNNNN, a bindestreck or spaces stripped)
+    with a real calendar date, and return the canonical ``YYYYMMDD-NNNN``; else
+    None.
+
+    This validates SHAPE and DATE only — deliberately NOT the Luhn check digit,
+    which ips owns (``personnummer.py``) and which the platform's synthetic data
+    (a wrong-by-5 digit, #990) would fail. The relative's number is the anchor a
+    later BankID binding verifies; here we only ensure it is well-formed, so both
+    a synthetic (sim) and a real (production) number are accepted, a malformed
+    one refused.
+    """
+    digits = re.sub(r'\D', '', raw or '')
+    if len(digits) != 12:
+        return None
+    try:
+        date(int(digits[0:4]), int(digits[4:6]), int(digits[6:8]))
+    except ValueError:
+        return None
+    return f'{digits[:8]}-{digits[8:]}'
 
 
 @relative_web_bp.route('/relative/redeem/<token>', methods=['GET'])
@@ -60,11 +83,17 @@ def redeem_submit(token):
         if db.query(User).filter_by(email=email).first() is not None:
             return _again('Ett konto med den e-postadressen finns redan — '
                           'logga in i stället.')
+        # #1103: the relative's own personnummer, the anchor BankID binds to.
+        personnummer = normalise_personnummer(request.form.get('personnummer'))
+        if personnummer is None:
+            return _again('Ange ditt personnummer som 12 siffror '
+                          '(ÅÅÅÅMMDD och fyra siffror), utan bindestreck.')
         user = User(email=email, password_hash=hash_password(password),
                     user_type='relative', is_su_admin=False)
         db.add(user)
         db.flush()
-        db.add(Relative(user_id=user.id, display_name=display_name))
+        db.add(Relative(user_id=user.id, display_name=display_name,
+                        personnummer=personnummer))
         audit('relative_registered', user_guid=user.guid,
               ip=request.remote_addr, detail={'via': 'redeem'})
         db.commit()

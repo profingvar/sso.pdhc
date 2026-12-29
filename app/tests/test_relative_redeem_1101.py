@@ -91,8 +91,11 @@ def test_page_renders_and_names_no_patient(client):
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     assert 'hjälpa en patient' in html.lower()
-    # privacy: the page must not reveal who the patient is
-    assert 'personnummer' not in html.lower()
+    # #1103: the page asks for the RELATIVE's OWN personnummer (an empty field),
+    # and still reveals nothing about the patient — no personnummer VALUE is
+    # embedded anywhere on the page.
+    assert 'name="personnummer"' in html
+    assert not re.search(r'value="\d{6,}', html)
 
 
 # --- register path --------------------------------------------------------
@@ -100,18 +103,61 @@ def test_page_renders_and_names_no_patient(client):
 def test_register_creates_relative_and_redeems(client, app, eps_ok):
     r = client.post(f'/relative/redeem/{TOKEN}', data={
         'mode': 'register', 'email': 'papi@test.com',
-        'password': 'papipass12', 'display_name': 'Papi'})
+        'password': 'papipass12', 'display_name': 'Papi',
+        'personnummer': '199210101719'})
     assert r.status_code == 200
     assert 'klart' in r.get_data(as_text=True).lower()
-    # the account now exists as a relative
+    # the account now exists as a relative, with its own personnummer stored
+    # normalised to YYYYMMDD-NNNN (#1103)
     with app.app_context():
         s = get_session()
         u = s.query(User).filter_by(email='papi@test.com').first()
         assert u is not None and u.user_type == 'relative'
+        rel = s.query(Relative).filter_by(user_id=u.id).first()
+        assert rel.personnummer == '19921010-1719'
     # and eps was called as the relative, carrying the token
     assert eps_ok['body'] == {'token': TOKEN}
     assert eps_ok['headers']['Authorization'].startswith('Bearer ')
     assert eps_ok['url'].endswith('/api/v1/patient/proxy-grants/redeem')
+
+
+def test_register_requires_personnummer(client, app, eps_ok):
+    r = client.post(f'/relative/redeem/{TOKEN}', data={
+        'mode': 'register', 'email': 'nopnr@test.com',
+        'password': 'papipass12', 'display_name': 'No Pnr'})
+    assert r.status_code == 200
+    assert 'personnummer' in r.get_data(as_text=True).lower()
+    # no account was created without a personnummer
+    with app.app_context():
+        assert get_session().query(User).filter_by(
+            email='nopnr@test.com').first() is None
+
+
+def test_register_strips_dash_and_spaces_in_personnummer(client, app, eps_ok):
+    r = client.post(f'/relative/redeem/{TOKEN}', data={
+        'mode': 'register', 'email': 'dash@test.com',
+        'password': 'papipass12', 'personnummer': '19901111-2428'})
+    assert r.status_code == 200
+    assert 'klart' in r.get_data(as_text=True).lower()
+    with app.app_context():
+        s = get_session()
+        u = s.query(User).filter_by(email='dash@test.com').first()
+        rel = s.query(Relative).filter_by(user_id=u.id).first()
+        assert rel.personnummer == '19901111-2428'
+
+
+def test_register_rejects_malformed_personnummer(client, app):
+    # 11 digits (too short) and an impossible date are both refused, and no
+    # account is created.
+    for bad in ('1990111124', '19901345-2428'):
+        r = client.post(f'/relative/redeem/{TOKEN}', data={
+            'mode': 'register', 'email': f'bad{bad[:4]}@test.com',
+            'password': 'papipass12', 'personnummer': bad})
+        assert r.status_code == 200
+        assert 'personnummer' in r.get_data(as_text=True).lower()
+    with app.app_context():
+        assert get_session().query(User).filter(
+            User.email.like('bad%@test.com')).first() is None
 
 
 def test_register_short_password_is_rejected(client, app):

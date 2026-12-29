@@ -34,6 +34,12 @@ class Relative(Base):
     # identity data and never used for matching — the trust sits in the grant
     # (plan §2), not in this name.
     display_name = Column(String(255), nullable=True)
+    # #1103: the relative's OWN personnummer (YYYYMMDD-NNNN), captured at
+    # registration. It is the IDENTITY ANCHOR a later BankID binding verifies
+    # against — not used for patient matching (that trust is the grant, #889).
+    # Nullable so accounts created before #1103 (e.g. Mutter) are not broken;
+    # the registration form requires it for new accounts.
+    personnummer = Column(String(13), nullable=True)
     fhir_resource_type = Column(String(50), nullable=False,
                                 default='RelatedPerson')
     created_at = Column(DateTime, nullable=False,
